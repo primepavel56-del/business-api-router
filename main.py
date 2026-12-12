@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import httpx
 
-app = FastAPI(title="CODEX-2027 Mobile Core")
+app = FastAPI(title="CODEX-2027 Bulletproof Core")
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,6 +21,7 @@ app.add_middleware(
 MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "@sakibbhaiwuu")
 DB_FILE = "codex_database.db"
 
+# ================= ডাটাবেজ ইনিশিয়ালাইজেশন ও অটো-মাইগ্রেশন =================
 def init_db():
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
@@ -28,7 +29,7 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         provider TEXT NOT NULL,
         api_key TEXT UNIQUE NOT NULL,
-        custom_model TEXT DEFAULT 'gemini-1.5-flash',
+        custom_model TEXT DEFAULT 'gemini-2.0-flash',
         added_at TEXT
     )''')
     c.execute('''CREATE TABLE IF NOT EXISTS client_keys (
@@ -48,6 +49,9 @@ def init_db():
         action TEXT,
         timestamp TEXT
     )''')
+    
+    # অটো-হিলিং: ডাটাবেজে থাকা পুরোনো 1.5 মডেলগুলোকে লাইভ 2.0 মডেলে আপডেট করা
+    c.execute("UPDATE provider_keys SET custom_model = 'gemini-2.0-flash' WHERE custom_model LIKE '%1.5%'")
     conn.commit()
     conn.close()
 
@@ -66,7 +70,7 @@ class LoginReq(BaseModel):
 class AddProviderKeyReq(BaseModel):
     provider: str
     api_key: str
-    custom_model: str = "gemini-1.5-flash"
+    custom_model: str = "gemini-2.0-flash"
 
 class CreateClientKeyReq(BaseModel):
     client_name: str
@@ -138,11 +142,17 @@ async def get_dashboard_stats(authorization: str = Header(None), request: Reques
 async def add_provider_key(data: AddProviderKeyReq, authorization: str = Header(None)):
     if authorization != f"Bearer {MASTER_PASSWORD}":
         raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # ইনপুট যদি পুরোনো 1.5 থাকে, অটো 2.0 ফ্ল্যাশ করে নেওয়া
+    safe_model = data.custom_model.strip()
+    if data.provider.lower() == "gemini" and ("1.5" in safe_model or safe_model == "default"):
+        safe_model = "gemini-2.0-flash"
+
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     try:
         c.execute("INSERT INTO provider_keys (provider, api_key, custom_model, added_at) VALUES (?, ?, ?, ?)",
-                  (data.provider.lower(), data.api_key.strip(), data.custom_model.strip(), datetime.now().isoformat()))
+                  (data.provider.lower(), data.api_key.strip(), safe_model, datetime.now().isoformat()))
         conn.commit()
     except sqlite3.IntegrityError:
         conn.close()
@@ -187,7 +197,7 @@ async def delete_client_key(client_id: int, authorization: str = Header(None)):
     conn.close()
     return {"status": "success"}
 
-# ================= 100% ERROR-FREE UNIVERSAL ENGINE =================
+# ================= 100% BULLETPROOF CHAT ENGINE =================
 @app.post("/v1/chat/completions")
 async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
     if not authorization:
@@ -230,7 +240,7 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
     conn.close()
 
     if not keys_pool:
-        raise HTTPException(status_code=500, detail="কোনো AI Engine Key যুক্ত করা নেই! ড্যাশবোর্ডে গিয়ে Key যুক্ত করুন।")
+        raise HTTPException(status_code=500, detail="কোনো AI Engine Key যুক্ত নেই! ড্যাশবোর্ডে গিয়ে Key যুক্ত করুন।")
 
     last_msg = req.messages[-1]
     gemini_parts = []
@@ -257,20 +267,30 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
     async with httpx.AsyncClient(timeout=45.0) as client:
         for provider, p_key, c_model in keys_pool:
             try:
-                # ১. গুগল জেমিনি (১০০% নির্ভরযোগ্য ফরম্যাট)
+                # ১. গুগল জেমিনি (মাল্টি-মডেল অটো-রিকভারি)
                 if provider == "gemini":
-                    target = c_model if (c_model and c_model != "default") else "gemini-1.5-flash"
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{target}:generateContent"
-                    headers = {"x-goog-api-key": p_key, "Content-Type": "application/json"}
-                    payload = {"contents": [{"role": "user", "parts": gemini_parts}]}
-                    
-                    resp = await client.post(url, headers=headers, json=payload)
-                    if resp.status_code == 200:
-                        parts = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                        ai_reply = "".join([p.get("text", "") for p in parts if "text" in p]).strip()
-                        if ai_reply: break
-                    else:
-                        error_logs.append(f"Gemini {resp.status_code}: {resp.text}")
+                    # সচল মডেলের প্রায়োরিটি লিস্ট
+                    models_to_try = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.0-flash-exp"]
+                    if c_model and "1.5" not in c_model and c_model != "default":
+                        models_to_try.insert(0, c_model)
+
+                    for g_model in models_to_try:
+                        url = f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent"
+                        headers = {"x-goog-api-key": p_key, "Content-Type": "application/json"}
+                        payload = {"contents": [{"role": "user", "parts": gemini_parts}]}
+
+                        resp = await client.post(url, headers=headers, json=payload)
+                        if resp.status_code == 200:
+                            data = resp.json()
+                            candidates = data.get("candidates", [])
+                            if candidates:
+                                parts = candidates[0].get("content", {}).get("parts", [])
+                                ai_reply = "".join([p.get("text", "") for p in parts if "text" in p]).strip()
+                                if ai_reply: break
+                        else:
+                            error_logs.append(f"Gemini({g_model}): {resp.status_code}")
+
+                    if ai_reply: break
 
                 # ২. চ্যাটজিপিটি / OpenAI
                 elif provider == "openai":
@@ -284,7 +304,7 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
                         ai_reply = resp.json()["choices"][0]["message"]["content"]
                         break
                     else:
-                        error_logs.append(f"OpenAI {resp.status_code}: {resp.text}")
+                        error_logs.append(f"OpenAI: {resp.status_code}")
 
                 # ৩. ডিপসিক
                 elif provider == "deepseek":
@@ -315,8 +335,7 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
                 continue
 
     if not ai_reply:
-        detail_msg = error_logs[-1] if error_logs else "AI প্রোভাইডার রেসপন্স করেনি। API Key চেক করুন।"
-        raise HTTPException(status_code=502, detail=detail_msg)
+        raise HTTPException(status_code=502, detail="সবগুলো AI ইঞ্জিন বিজি অথবা Key অবৈধ। ড্যাশবোর্ডে API Key চেক করুন।")
 
     return {
         "id": f"codex-{secrets.token_hex(6)}",
@@ -330,7 +349,7 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
         }]
     }
 
-# রেন্ডারের HEAD এবং GET রিকোয়েস্ট সাপোর্ট
+# রেন্ডারের HEAD এবং GET রিকোয়েস্ট সাপোর্ট (405 ফিক্স)
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def serve_dashboard():
     if os.path.exists("index.html"):
