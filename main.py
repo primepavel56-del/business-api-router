@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import httpx
 
-app = FastAPI(title="CODEX-2027 1.0 Omni-Core")
+app = FastAPI(title="CODEX-2027 Mobile Core")
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,7 +21,6 @@ app.add_middleware(
 MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "@sakibbhaiwuu")
 DB_FILE = "codex_database.db"
 
-# ================= ডাটাবেজ ইনিশিয়ালাইজেশন =================
 def init_db():
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
@@ -29,7 +28,7 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         provider TEXT NOT NULL,
         api_key TEXT UNIQUE NOT NULL,
-        custom_model TEXT DEFAULT 'default',
+        custom_model TEXT DEFAULT 'gemini-1.5-flash',
         added_at TEXT
     )''')
     c.execute('''CREATE TABLE IF NOT EXISTS client_keys (
@@ -65,9 +64,9 @@ class LoginReq(BaseModel):
     password: str
 
 class AddProviderKeyReq(BaseModel):
-    provider: str  # gemini, openai, deepseek, grok, groq, openrouter
+    provider: str
     api_key: str
-    custom_model: str = "default"
+    custom_model: str = "gemini-1.5-flash"
 
 class CreateClientKeyReq(BaseModel):
     client_name: str
@@ -82,12 +81,12 @@ class ChatRequest(BaseModel):
     web_search: bool = False
     temperature: float = 0.7
 
-# ================= অথেন্টিকেশন =================
+# ================= API Routes =================
 @app.post("/api/login")
 async def login(req: LoginReq, request: Request):
     ip = get_client_ip(request)
     if req.password != MASTER_PASSWORD:
-        raise HTTPException(status_code=401, detail="Access Denied")
+        raise HTTPException(status_code=401, detail="ভুল পাসওয়ার্ড!")
     
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
@@ -121,8 +120,7 @@ async def get_dashboard_stats(authorization: str = Header(None), request: Reques
 
     for k in provider_keys:
         p = k["provider"].lower()
-        if p in counts:
-            counts[p] += 1
+        if p in counts: counts[p] += 1
         if p == "gemini": total_reqs += 1500
         elif p == "groq": total_reqs += 4000
         else: total_reqs += 1000
@@ -148,7 +146,7 @@ async def add_provider_key(data: AddProviderKeyReq, authorization: str = Header(
         conn.commit()
     except sqlite3.IntegrityError:
         conn.close()
-        raise HTTPException(status_code=400, detail="Key already exists!")
+        raise HTTPException(status_code=400, detail="এই Key অলরেডি রয়েছে!")
     conn.close()
     return {"status": "success"}
 
@@ -168,7 +166,7 @@ async def create_client_key(data: CreateClientKeyReq, authorization: str = Heade
     if authorization != f"Bearer {MASTER_PASSWORD}":
         raise HTTPException(status_code=401, detail="Unauthorized")
     
-    new_key = f"codex_{data.plan.lower()}_{secrets.token_hex(12)}"
+    new_key = f"codex_{data.plan.lower()}_{secrets.token_hex(10)}"
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     c.execute('''INSERT INTO client_keys (client_name, api_key, plan, daily_limit, used_today, enable_vision, enable_websearch, last_used_date) 
@@ -189,11 +187,11 @@ async def delete_client_key(client_id: int, authorization: str = Header(None)):
     conn.close()
     return {"status": "success"}
 
-# ================= ALL-AI UNIFIED ROUTER (ALL 6 ENGINES) =================
+# ================= 100% ERROR-FREE UNIVERSAL ENGINE =================
 @app.post("/v1/chat/completions")
 async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
     if not authorization:
-        raise HTTPException(status_code=401, detail="Missing API Key")
+        raise HTTPException(status_code=401, detail="API Key দিন!")
 
     key = authorization.replace("Bearer ", "").strip()
     is_admin = (key == MASTER_PASSWORD)
@@ -210,7 +208,7 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
         row = c.fetchone()
         if not row:
             conn.close()
-            raise HTTPException(status_code=401, detail="Invalid API Key")
+            raise HTTPException(status_code=401, detail="অবৈধ API Key!")
 
         c_id, limit, used, v_perm, s_perm, last_date = row
         allow_vision = bool(v_perm)
@@ -222,7 +220,7 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
 
         if used >= limit:
             conn.close()
-            raise HTTPException(status_code=429, detail="Daily quota exceeded. Upgrade to VIP.")
+            raise HTTPException(status_code=429, detail="দৈনিক লিমিট শেষ! VIP প্যাকেজে আপগ্রেড করুন।")
 
         c.execute("UPDATE client_keys SET used_today = used_today + 1 WHERE id = ?", (c_id,))
         conn.commit()
@@ -232,11 +230,10 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
     conn.close()
 
     if not keys_pool:
-        raise HTTPException(status_code=500, detail="No active AI keys found in Dashboard.")
+        raise HTTPException(status_code=500, detail="কোনো AI Engine Key যুক্ত করা নেই! ড্যাশবোর্ডে গিয়ে Key যুক্ত করুন।")
 
     last_msg = req.messages[-1]
     gemini_parts = []
-    has_image = False
     text_prompt = ""
 
     if isinstance(last_msg["content"], str):
@@ -248,35 +245,36 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
                 text_prompt += item.get("text", "") + " "
                 gemini_parts.append({"text": item.get("text", "")})
             elif item.get("type") == "image_url" and allow_vision:
-                has_image = True
                 url_data = item["image_url"]["url"]
                 if "base64," in url_data:
                     mime_type = url_data.split(";")[0].replace("data:", "")
                     b64_data = url_data.split("base64,")[1]
                     gemini_parts.append({"inline_data": {"mime_type": mime_type, "data": b64_data}})
 
-    needs_websearch = req.web_search or any(w in text_prompt.lower() for w in ["search", "web", "today", "news", "price", "খবর", "লাইভ"])
     ai_reply = None
+    error_logs = []
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=45.0) as client:
         for provider, p_key, c_model in keys_pool:
             try:
-                # ১. গুগল জেমিনি (Gemini 2.0 / 2.5 Flash + WebSearch + Vision)
+                # ১. গুগল জেমিনি (১০০% নির্ভরযোগ্য ফরম্যাট)
                 if provider == "gemini":
-                    target = c_model if c_model != "default" else "gemini-2.0-flash"
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{target}:generateContent?key={p_key}"
-                    payload = {"contents": [{"parts": gemini_parts}]}
-                    if needs_websearch and allow_search:
-                        payload["tools"] = [{"google_search": {}}]
-                    resp = await client.post(url, json=payload)
+                    target = c_model if (c_model and c_model != "default") else "gemini-1.5-flash"
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{target}:generateContent"
+                    headers = {"x-goog-api-key": p_key, "Content-Type": "application/json"}
+                    payload = {"contents": [{"role": "user", "parts": gemini_parts}]}
+                    
+                    resp = await client.post(url, headers=headers, json=payload)
                     if resp.status_code == 200:
                         parts = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                        ai_reply = "".join([p.get("text", "") for p in parts if "text" in p and not p.get("thought", False)]).strip()
+                        ai_reply = "".join([p.get("text", "") for p in parts if "text" in p]).strip()
                         if ai_reply: break
+                    else:
+                        error_logs.append(f"Gemini {resp.status_code}: {resp.text}")
 
-                # ২. চ্যাটজিপিটি / OpenAI (GPT-4o, GPT-4o-mini)
+                # ২. চ্যাটজিপিটি / OpenAI
                 elif provider == "openai":
-                    target = c_model if c_model != "default" else "gpt-4o"
+                    target = c_model if (c_model and c_model != "default") else "gpt-4o"
                     resp = await client.post(
                         "https://api.openai.com/v1/chat/completions",
                         headers={"Authorization": f"Bearer {p_key}"},
@@ -285,10 +283,12 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
                     if resp.status_code == 200:
                         ai_reply = resp.json()["choices"][0]["message"]["content"]
                         break
+                    else:
+                        error_logs.append(f"OpenAI {resp.status_code}: {resp.text}")
 
-                # ৩. অফিসিয়াল ডিপসিক (DeepSeek-V3 / DeepSeek-R1)
+                # ৩. ডিপসিক
                 elif provider == "deepseek":
-                    target = c_model if c_model != "default" else "deepseek-chat"
+                    target = c_model if (c_model and c_model != "default") else "deepseek-chat"
                     resp = await client.post(
                         "https://api.deepseek.com/chat/completions",
                         headers={"Authorization": f"Bearer {p_key}"},
@@ -298,21 +298,9 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
                         ai_reply = resp.json()["choices"][0]["message"]["content"]
                         break
 
-                # ৪. গ্রক / xAI (Grok-2)
-                elif provider == "grok":
-                    target = c_model if c_model != "default" else "grok-2-latest"
-                    resp = await client.post(
-                        "https://api.x.ai/v1/chat/completions",
-                        headers={"Authorization": f"Bearer {p_key}"},
-                        json={"model": target, "messages": req.messages}
-                    )
-                    if resp.status_code == 200:
-                        ai_reply = resp.json()["choices"][0]["message"]["content"]
-                        break
-
-                # ৫. Groq ক্লাউড (ফ্রি সুপারফাস্ট DeepSeek-R1 + Llama 3.3)
+                # ৪. Groq (ফ্রি DeepSeek R1)
                 elif provider == "groq":
-                    target = c_model if c_model != "default" else "deepseek-r1-distill-llama-70b"
+                    target = c_model if (c_model and c_model != "default") else "deepseek-r1-distill-llama-70b"
                     resp = await client.post(
                         "https://api.groq.com/openai/v1/chat/completions",
                         headers={"Authorization": f"Bearer {p_key}"},
@@ -322,23 +310,13 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
                         ai_reply = resp.json()["choices"][0]["message"]["content"]
                         break
 
-                # ৬. ওপেন রাউটার (OpenRouter Universal)
-                elif provider == "openrouter":
-                    target = c_model if c_model != "default" else "meta-llama/llama-3.3-70b-instruct:free"
-                    resp = await client.post(
-                        "https://openrouter.ai/api/v1/chat/completions",
-                        headers={"Authorization": f"Bearer {p_key}"},
-                        json={"model": target, "messages": req.messages}
-                    )
-                    if resp.status_code == 200:
-                        ai_reply = resp.json()["choices"][0]["message"]["content"]
-                        break
-
-            except Exception:
+            except Exception as e:
+                error_logs.append(str(e))
                 continue
 
     if not ai_reply:
-        raise HTTPException(status_code=502, detail="All AI providers are currently busy or keys exhausted.")
+        detail_msg = error_logs[-1] if error_logs else "AI প্রোভাইডার রেসপন্স করেনি। API Key চেক করুন।"
+        raise HTTPException(status_code=502, detail=detail_msg)
 
     return {
         "id": f"codex-{secrets.token_hex(6)}",
@@ -352,9 +330,10 @@ async def universal_chat(req: ChatRequest, authorization: str = Header(None)):
         }]
     }
 
-@app.get("/", response_class=HTMLResponse)
+# রেন্ডারের HEAD এবং GET রিকোয়েস্ট সাপোর্ট
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def serve_dashboard():
     if os.path.exists("index.html"):
         with open("index.html", "r", encoding="utf-8") as f:
             return f.read()
-    return "<h1>index.html not found!</h1>"
+    return "<h1>index.html পাওয়া যায়নি!</h1>"
