@@ -55,12 +55,11 @@
       </div>
     </header>
 
-    <!-- কনটেন্ট কন্টেইনার (স্ক্রলেবল) -->
+    <!-- কনটেন্ট কন্টেইনার -->
     <main class="flex-1 overflow-y-auto p-4 space-y-4">
 
-      <!-- ট্যাব ১: AI চ্যাট স্টুডিও (ডিফল্ট) -->
+      <!-- ট্যাব ১: AI চ্যাট স্টুডিও -->
       <section id="tab-studio" class="flex flex-col h-full">
-        <!-- চ্যাট বক্স -->
         <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-2 font-mono text-xs">
           <div class="text-slate-500 text-center py-6">
             স্বাগতম! নিচের বক্সে প্রশ্ন বা কোড লিখে মেসেজ পাঠান...
@@ -122,12 +121,11 @@
 
       <!-- ট্যাব ৩: AI Engine Keys -->
       <section id="tab-providers" class="hidden space-y-4">
-        <!-- নতুন কি যোগ করার ফর্ম -->
         <div class="glass p-4 rounded-2xl border border-white/10 space-y-3">
           <h3 class="text-xs font-bold text-white uppercase font-mono"><i class="fa-solid fa-plus text-cyan-400 mr-1.5"></i>নতুন AI Engine যুক্ত করুন</h3>
           
           <select id="provType" onchange="autoFillModel()" class="w-full bg-black/60 border border-white/10 p-3 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 font-mono">
-            <option value="gemini">Google Gemini (Flash)</option>
+            <option value="gemini">Google Gemini (Flash 2.0)</option>
             <option value="openai">ChatGPT / OpenAI (GPT-4o)</option>
             <option value="groq">Groq Cloud (Free DeepSeek-R1)</option>
             <option value="deepseek">DeepSeek Official</option>
@@ -136,11 +134,11 @@
           <input type="text" id="provKey" placeholder="API Key পেস্ট করুন..." 
                  class="w-full bg-black/60 border border-white/10 p-3 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400 font-mono">
 
-          <!-- অটো ফিল হওয়া মডেল বক্স (ইউজারকে টাইপ করতে হবে না) -->
+          <!-- ১০০% ফিক্সড ডিফল্ট মডেল -->
           <div class="flex items-center gap-2 bg-black/40 p-2.5 rounded-xl border border-white/5 text-xs">
-            <span class="text-slate-400 text-[11px] font-mono">মডেল:</span>
-            <input type="text" id="provCustomModel" value="gemini-1.5-flash" readonly 
-                   class="bg-transparent text-cyan-400 font-mono text-xs w-full focus:outline-none">
+            <span class="text-slate-400 text-[11px] font-mono">সক্রিয় মডেল:</span>
+            <input type="text" id="provCustomModel" value="gemini-2.0-flash" readonly 
+                   class="bg-transparent text-cyan-400 font-mono text-xs w-full focus:outline-none font-bold">
           </div>
 
           <button onclick="addProviderKey()" class="w-full bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-bold py-3 rounded-xl text-xs transition">
@@ -148,14 +146,13 @@
           </button>
         </div>
 
-        <!-- যুক্ত করা কি-গুলোর মোবাইল কার্ড লিস্ট -->
         <div class="space-y-2">
           <h4 class="text-[11px] font-mono text-slate-400 uppercase">সংযুক্ত Engine সমূহ</h4>
           <div id="providerKeyCards" class="space-y-2"></div>
         </div>
       </section>
 
-      <!-- ট্যাব ৪: VIP সেল ম্যানেজার -->
+      <!-- ট্যাব ৪: VIP সেল -->
       <section id="tab-clients" class="hidden space-y-4">
         <div class="glass p-4 rounded-2xl border border-white/10 space-y-3">
           <h3 class="text-xs font-bold text-white uppercase font-mono"><i class="fa-solid fa-gem text-purple-400 mr-1.5"></i>কাস্টমার Key জেনারেট করুন</h3>
@@ -186,7 +183,7 @@
 
     </main>
 
-    <!-- ================= মোবাইল বটম নেভিগেশন বার ================= -->
+    <!-- মোবাইল বটম নেভিগেশন বার -->
     <nav class="glass fixed bottom-0 left-0 right-0 h-16 border-t border-white/5 flex items-center justify-around px-2 z-40 bg-[#080C14]/95">
       <button onclick="switchTab('studio')" class="nav-btn flex flex-col items-center justify-center w-14 h-full text-cyan-400">
         <i class="fa-solid fa-comments text-base mb-1"></i>
@@ -216,11 +213,11 @@
 
     if(token) showDashboard();
 
-    // প্রোভাইডার সিলেক্ট করলে মডেল অটোমেশন
+    // প্রোভাইডার পরিবর্তন হলে স্বয়ংক্রিয় মডেল লোড
     function autoFillModel() {
       const type = document.getElementById("provType").value;
       const modelInput = document.getElementById("provCustomModel");
-      if(type === "gemini") modelInput.value = "gemini-1.5-flash";
+      if(type === "gemini") modelInput.value = "gemini-2.0-flash";
       else if(type === "openai") modelInput.value = "gpt-4o";
       else if(type === "groq") modelInput.value = "deepseek-r1-distill-llama-70b";
       else if(type === "deepseek") modelInput.value = "deepseek-chat";
@@ -279,7 +276,7 @@
         document.getElementById("statTotalReqs").innerText = d.total_requests.toLocaleString() + " টি";
         document.getElementById("statTotalWords").innerText = d.total_words_capacity;
 
-        // প্রোভাইডার কার্ড লিস্ট
+        // প্রোভাইডার কাউন্টার
         document.getElementById("providerCounters").innerHTML = Object.keys(d.counts).map(name => `
           <div class="glass p-3 rounded-xl text-center">
             <span class="text-[9px] font-mono uppercase text-slate-400 block">${name}</span>
