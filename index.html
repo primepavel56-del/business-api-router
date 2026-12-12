@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CODEX-2027 Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: '#00F0FF',
+            brandDark: '#00848F',
+            surface: '#0B0F17',
+            card: '#111827',
+            cardBorder: 'rgba(255, 255, 255, 0.08)'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body { background-color: #06090F; }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glow-brand {
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.15);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #374151; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen font-sans antialiased selection:bg-brand selection:text-black">
+
+  <!-- ================= AUTH OVERLAY (কোনো পাসওয়ার্ডের ক্লু থাকবে না) ================= -->
+  <div id="loginOverlay" class="fixed inset-0 bg-[#06090F]/95 backdrop-blur-2xl flex items-center justify-center z-50 p-4">
+    <div class="glass-panel p-8 md:p-10 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden border border-white/10 glow-brand">
+      <div class="absolute -top-24 -left-24 w-48 h-48 bg-brand/20 rounded-full blur-3xl pointer-events-none"></div>
+      
+      <div class="flex items-center justify-center w-14 h-14 bg-white/5 border border-white/10 rounded-2xl mx-auto mb-6 text-brand text-2xl">
+        <i class="fa-solid fa-fingerprint"></i>
+      </div>
+      
+      <h2 class="text-2xl font-bold tracking-tight text-center text-white mb-1">CODEX-2027</h2>
+      <p class="text-xs text-slate-400 text-center mb-8 uppercase tracking-widest font-mono">Restricted Engine Access</p>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2 font-mono">Master Passkey</label>
+          <div class="relative">
+            <input type="password" id="masterPass" placeholder="Enter authorization key..." 
+                   class="w-full px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl focus:outline-none focus:border-brand text-white placeholder-slate-600 transition font-mono text-sm"
+                   onkeypress="if(event.key==='Enter') handleLogin()">
+            <button onclick="togglePassVisibility()" type="button" class="absolute right-3.5 top-3.5 text-slate-500 hover:text-slate-300">
+              <i id="eyeIcon" class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="handleLogin()" id="loginBtn" class="w-full bg-brand hover:bg-brandDark text-slate-950 font-bold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-lg shadow-brand/10">
+          <span>Verify & Unlock</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+
+        <p id="loginError" class="text-rose-400 text-xs text-center font-medium hidden"></p>
+      </div>
+      
+      <div class="mt-8 pt-6 border-t border-white/5 text-center">
+        <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 font-mono">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Hardware Encrypted Node
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= মূল ড্যাশবোর্ড ================= -->
+  <div id="mainDashboard" class="hidden min-h-screen flex flex-col">
+    <!-- টপবার -->
+    <header class="border-b border-white/5 bg-[#080C14]/80 backdrop-blur-xl px-6 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-40">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-brand/10 border border-brand/30 rounded-xl flex items-center justify-center text-brand">
+          <i class="fa-solid fa-bolt-lightning text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight text-white font-mono">CODEX-2027</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand/10 text-brand border border-brand/20">ENTERPRISE 1.0</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-mono">Vision • Live Grounding • DeepSeek-R1 Core</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl text-xs font-mono text-slate-300">
+          <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+          <span>Secure IP:</span>
+          <span id="userIp" class="text-white font-semibold">127.0.0.1</span>
+        </div>
+        <button onclick="logout()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 flex items-center justify-center transition border border-white/5">
+          <i class="fa-solid fa-power-off text-xs"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex flex-col md:flex-row">
+      <!-- সাইডবার নেভিগেশন -->
+      <aside class="w-full md:w-64 border-r border-white/5 p-4 space-y-1.5 bg-[#080C14]/40">
+        <button onclick="switchTab('overview')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-brand bg-brand/10 font-semibold transition flex items-center gap-3 text-sm">
+          <i class="fa-solid fa-chart-simple w-4"></i> Overview & Limits
+        </button>
+        <button onclick="switchTab('studio')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 font-medium transition flex items-center gap-3 text-sm">
+          <i class="fa-solid fa-terminal w-4"></i> Live AI Studio
+        </button>
+        <button onclick="switchTab('providers')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 font-medium transition flex items-center gap-3 text-sm">
+          <i class="fa-solid fa-network-wired w-4"></i> Engine Keys
+        </button>
+        <button onclick="switchTab('clients')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 font-medium transition flex items-center gap-3 text-sm">
+          <i class="fa-solid fa-gem w-4"></i> VIP Subscriptions
+        </button>
+      </aside>
+
+      <!-- ড্যাশবোর্ড বডি -->
+      <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+
+        <!-- ১. OVERVIEW TAB -->
+        <section id="tab-overview" class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+              <span class="text-[11px] font-mono uppercase text-slate-400">Total Request Capacity</span>
+              <h3 id="statTotalReqs" class="text-3xl font-extrabold text-white mt-1.5 font-mono">0</h3>
+              <p class="text-xs text-brand mt-2 flex items-center gap-1.5"><i class="fa-solid fa-arrow-trend-up"></i> High-Throughput Pool</p>
+            </div>
+
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+              <span class="text-[11px] font-mono uppercase text-slate-400">Daily Word Volume</span>
+              <h3 id="statTotalWords" class="text-2xl font-bold text-white mt-1.5 font-mono">0 শব্দ</h3>
+              <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1.5"><i class="fa-solid fa-rotate"></i> Auto-Resets 00:00 UTC</p>
+            </div>
+
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+              <span class="text-[11px] font-mono uppercase text-slate-400">Active Gemini Nodes</span>
+              <h3 id="statGemini" class="text-3xl font-bold text-white mt-1.5 font-mono">0</h3>
+              <p class="text-xs text-cyan-400 mt-2 flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Flash 2.0 / 2.5 Active</p>
+            </div>
+
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+              <span class="text-[11px] font-mono uppercase text-slate-400">Groq Reasoning Nodes</span>
+              <h3 id="statGroq" class="text-3xl font-bold text-white mt-1.5 font-mono">0</h3>
+              <p class="text-xs text-purple-400 mt-2 flex items-center gap-1.5"><i class="fa-solid fa-code"></i> DeepSeek-R1 Distill</p>
+            </div>
+          </div>
+
+          <!-- ফিচার স্ট্যাটাস প্যানেল -->
+          <div class="glass-panel p-6 rounded-2xl border border-white/5">
+            <h4 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider font-mono">System Capabilities Enabled</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="flex items-center gap-3 bg-white/5 p-4 rounded-xl border border-white/5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg"><i class="fa-solid fa-globe"></i></div>
+                <div>
+                  <h5 class="text-sm font-bold text-white">Live Search Grounding</h5>
+                  <p class="text-xs text-slate-400">Real-time web verification</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-white/5 p-4 rounded-xl border border-white/5">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center text-lg"><i class="fa-solid fa-eye"></i></div>
+                <div>
+                  <h5 class="text-sm font-bold text-white">Multimodal Vision Engine</h5>
+                  <p class="text-xs text-slate-400">Image analysis & code conversion</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-white/5 p-4 rounded-xl border border-white/5">
+                <div class="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center text-lg"><i class="fa-solid fa-microchip"></i></div>
+                <div>
+                  <h5 class="text-sm font-bold text-white">Dynamic AI Failover</h5>
+                  <p class="text-xs text-slate-400">0% downtime auto load-balancing</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ২. AI STUDIO TAB -->
+        <section id="tab-studio" class="hidden h-[80vh] flex flex-col glass-panel rounded-2xl overflow-hidden border border-white/10">
+          <div class="px-5 py-3.5 bg-black/40 border-b border-white/5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand animate-pulse"></span>
+              <span class="text-xs font-mono font-semibold text-white">CODEX-2027 1.0 (Admin Playground)</span>
+            </div>
+
+            <div class="flex items-center gap-4">
+              <label class="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                <input type="checkbox" id="webSearchToggle" class="accent-brand rounded">
+                <i class="fa-solid fa-globe text-brand"></i> Real-time Google Search
+              </label>
+              <button onclick="document.getElementById('chatBox').innerHTML=''" class="text-xs text-slate-500 hover:text-white transition">
+                <i class="fa-solid fa-trash mr-1"></i> Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="chatBox" class="flex-1 overflow-y-auto p-6 space-y-4 font-mono text-sm">
+            <div class="text-slate-500 text-xs text-center py-8">
+              Engine connected. Upload an image, ask for code, or test real-time search queries.
+            </div>
+          </div>
+
+          <div id="imagePreviewContainer" class="hidden px-5 py-2.5 bg-black/60 border-t border-white/5 flex items-center gap-3">
+            <img id="imagePreview" class="h-12 w-12 object-cover rounded-xl border border-brand/40">
+            <span class="text-xs text-slate-400 font-mono">Image attached ready for analysis</span>
+            <button onclick="clearImage()" class="text-xs text-rose-400 hover:text-rose-300 ml-auto font-mono">Remove</button>
+          </div>
+
+          <div class="p-4 bg-black/40 border-t border-white/5 flex items-center gap-3">
+            <label class="cursor-pointer bg-white/5 hover:bg-white/10 text-slate-300 hover:text-brand p-3 rounded-xl border border-white/10 transition">
+              <i class="fa-solid fa-image"></i>
+              <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="previewImage(event)">
+            </label>
+            <input type="text" id="promptInput" placeholder="Message CODEX-2027..." 
+                   class="flex-1 bg-white/5 border border-white/10 px-4 py-3 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-brand font-mono text-sm transition"
+                   onkeypress="if(event.key==='Enter') sendChat()">
+            <button onclick="sendChat()" class="bg-brand hover:bg-brandDark text-slate-950 px-5 py-3 rounded-xl font-bold transition flex items-center justify-center">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </div>
+        </section>
+
+        <!-- ৩. ENGINE KEYS TAB -->
+        <section id="tab-providers" class="hidden space-y-6">
+          <div class="glass-panel p-6 rounded-2xl border border-white/10">
+            <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-circle-plus text-brand"></i> Add Upstream AI Node
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <select id="provType" class="bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm text-white focus:outline-none focus:border-brand font-mono">
+                <option value="gemini">Google Gemini (Flash 2.0 / Vision)</option>
+                <option value="groq">Groq Cloud (DeepSeek R1 / Llama)</option>
+              </select>
+              <input type="text" id="provKey" placeholder="Paste API Key (AIza... or gsk_...)" class="md:col-span-2 bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm text-white focus:outline-none focus:border-brand font-mono">
+              <button onclick="addProviderKey()" class="bg-brand hover:bg-brandDark text-slate-950 font-bold px-4 py-3 rounded-xl text-sm transition">
+                Add Node
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl overflow-hidden border border-white/10">
+            <table class="w-full text-left text-sm font-mono">
+              <thead class="bg-black/50 text-slate-400 text-xs uppercase border-b border-white/5">
+                <tr><th class="p-4">Provider</th><th class="p-4">Key Mask</th><th class="p-4">Action</th></tr>
+              </thead>
+              <tbody id="providerKeyTable" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ৪. VIP CLIENTS TAB -->
+        <section id="tab-clients" class="hidden space-y-6">
+          <div class="glass-panel p-6 rounded-2xl border border-white/10">
+            <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-receipt text-purple-400"></i> Generate VIP Client Access (৳2,000 - ৳2,800)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+              <input type="text" id="clientName" placeholder="Client Name / ID" class="bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm text-white focus:outline-none focus:border-brand font-mono">
+              <select id="clientPlan" class="bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm text-white focus:outline-none focus:border-brand font-mono">
+                <option value="VIP_PRO">VIP Enterprise (৳2800 / 1000 Req)</option>
+                <option value="VIP">VIP Standard (৳2000 / 500 Req)</option>
+                <option value="FREE">Free Trial (25 Req)</option>
+              </select>
+              <input type="number" id="clientLimit" placeholder="Daily Limit" value="500" class="bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm text-white focus:outline-none focus:border-brand font-mono">
+              <div class="flex items-center gap-3 text-xs font-mono text-slate-300">
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="permVision" checked class="accent-brand"> Vision</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="permSearch" checked class="accent-brand"> Search</label>
+              </div>
+              <button onclick="createClientKey()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-3 rounded-xl text-sm transition">
+                Create API Key
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl overflow-hidden border border-white/10">
+            <table class="w-full text-left text-sm font-mono">
+              <thead class="bg-black/50 text-slate-400 text-xs uppercase border-b border-white/5">
+                <tr><th class="p-4">Client</th><th class="p-4">Tier</th><th class="p-4">Bearer API Key</th><th class="p-4">Features</th><th class="p-4">Quota Today</th><th class="p-4">Action</th></tr>
+              </thead>
+              <tbody id="clientKeyTable" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem("codex_auth_session") || "";
+    let selectedImageBase64 = null;
+
+    if(token) showDashboard();
+
+    function togglePassVisibility() {
+      const pass = document.getElementById("masterPass");
+      const icon = document.getElementById("eyeIcon");
+      if(pass.type === "password") {
+        pass.type = "text";
+        icon.classList.replace("fa-eye", "fa-eye-slash");
+      } else {
+        pass.type = "password";
+        icon.classList.replace("fa-eye-slash", "fa-eye");
+      }
+    }
+
+    async function handleLogin() {
+      const pass = document.getElementById("masterPass").value.trim();
+      const btn = document.getElementById("loginBtn");
+      const err = document.getElementById("loginError");
+
+      if(!pass) return;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Authenticating...`;
+
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({password: pass})
+        });
+
+        if(res.ok) {
+          const d = await res.json();
+          token = d.token;
+          localStorage.setItem("codex_auth_session", token);
+          showDashboard();
+        } else {
+          err.innerText = "Authentication failed. Invalid master key.";
+          err.classList.remove("hidden");
+        }
+      } catch(e) {
+        err.innerText = "Network error connecting to node.";
+        err.classList.remove("hidden");
+      } finally {
+        btn.innerHTML = `<span>Verify & Unlock</span> <i class="fa-solid fa-arrow-right text-xs"></i>`;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("codex_auth_session");
+      location.reload();
+    }
+
+    function showDashboard() {
+      document.getElementById("loginOverlay").classList.add("hidden");
+      document.getElementById("mainDashboard").classList.remove("hidden");
+      loadData();
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch("/api/dashboard/stats", {
+          headers: {"Authorization": `Bearer ${token}`}
+        });
+        if(res.status === 401) return logout();
+        const d = await res.json();
+
+        document.getElementById("userIp").innerText = d.ip_address;
+        document.getElementById("statTotalReqs").innerText = d.total_requests.toLocaleString();
+        document.getElementById("statTotalWords").innerText = d.total_words_capacity;
+        document.getElementById("statGemini").innerText = d.gemini_keys;
+        document.getElementById("statGroq").innerText = d.groq_keys;
+
+        // Providers Table
+        document.getElementById("providerKeyTable").innerHTML = d.provider_keys.length ? d.provider_keys.map(k => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="p-4 font-bold uppercase text-brand">${k.provider}</td>
+            <td class="p-4 text-slate-400">${k.api_key.substring(0, 8)}••••••••${k.api_key.slice(-4)}</td>
+            <td class="p-4"><button onclick="deleteProvider(${k.id})" class="text-rose-400 hover:text-rose-300 transition"><i class="fa-solid fa-trash-can"></i></button></td>
+          </tr>
+        `).join("") : `<tr><td colspan="3" class="p-4 text-center text-slate-500">No active engine keys configured yet.</td></tr>`;
+
+        // Clients Table
+        document.getElementById("clientKeyTable").innerHTML = d.client_keys.length ? d.client_keys.map(c => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="p-4 font-bold text-white">${c.client_name}</td>
+            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${c.plan.includes('VIP') ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-slate-800 text-slate-400'}">${c.plan}</span></td>
+            <td class="p-4 text-brand cursor-pointer hover:underline" onclick="navigator.clipboard.writeText('${c.api_key}'); alert('Key copied to clipboard!')">
+              ${c.api_key.substring(0, 14)}... <i class="fa-regular fa-copy ml-1 text-xs"></i>
+            </td>
+            <td class="p-4 text-xs text-slate-400 font-sans">${c.vision ? '👁️ Vision' : ''} ${c.websearch ? '🌐 Web' : ''}</td>
+            <td class="p-4 text-slate-300">${c.used_today} / ${c.daily_limit}</td>
+            <td class="p-4"><button onclick="deleteClient(${c.id})" class="text-rose-400 hover:text-rose-300 transition"><i class="fa-solid fa-trash-can"></i></button></td>
+          </tr>
+        `).join("") : `<tr><td colspan="6" class="p-4 text-center text-slate-500">No client licenses generated yet.</td></tr>`;
+      } catch(e) {}
+    }
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        selectedImageBase64 = e.target.result;
+        document.getElementById("imagePreview").src = selectedImageBase64;
+        document.getElementById("imagePreviewContainer").classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      selectedImageBase64 = null;
+      document.getElementById("imageInput").value = "";
+      document.getElementById("imagePreviewContainer").classList.add("hidden");
+    }
+
+    async function sendChat() {
+      const input = document.getElementById("promptInput");
+      const txt = input.value.trim();
+      if(!txt && !selectedImageBase64) return;
+
+      const chatBox = document.getElementById("chatBox");
+      const isWebSearch = document.getElementById("webSearchToggle").checked;
+
+      let userMsgHtml = `<div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-white max-w-3xl ml-auto">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest mb-1 font-mono">You</div>
+        <div>${txt || 'Attached Vision Payload'}</div>`;
+      if(selectedImageBase64) {
+        userMsgHtml += `<img src="${selectedImageBase64}" class="h-24 w-24 object-cover rounded-xl mt-3 border border-brand/30">`;
+      }
+      userMsgHtml += `</div>`;
+      chatBox.innerHTML += userMsgHtml;
+
+      let msgPayload = [];
+      if(selectedImageBase64) {
+        msgPayload = [
+          {type: "text", text: txt || "Analyze this image in detail"},
+          {type: "image_url", image_url: {url: selectedImageBase64}}
+        ];
+      } else {
+        msgPayload = txt;
+      }
+
+      input.value = "";
+      clearImage();
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Loading Bubble
+      const loadingId = "loader-" + Date.now();
+      chatBox.innerHTML += `<div id="${loadingId}" class="bg-black/50 p-4 rounded-2xl border border-white/5 text-slate-400 max-w-3xl flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-brand animate-ping"></span> Thinking & generating response...
+      </div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch("/v1/chat/completions", {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "Authorization": `Bearer ${token}`},
+          body: JSON.stringify({
+            messages: [{role: "user", content: msgPayload}],
+            web_search: isWebSearch
+          })
+        });
+
+        document.getElementById(loadingId).remove();
+        const data = await res.json();
+        const reply = data.choices ? data.choices[0].message.content : "Error retrieving response from node.";
+
+        chatBox.innerHTML += `<div class="bg-[#0D131F] p-5 rounded-2xl border border-brand/20 text-slate-200 max-w-3xl relative">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono text-brand uppercase tracking-wider">CODEX-2027 1.0</span>
+            <button onclick="navigator.clipboard.writeText(\`${reply.replace(/`/g, '\\`')}\`); alert('Response copied!')" class="text-xs text-slate-400 hover:text-white">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <pre class="whitespace-pre-wrap font-sans text-sm leading-relaxed">${reply}</pre>
+        </div>`;
+      } catch(e) {
+        document.getElementById(loadingId).remove();
+        chatBox.innerHTML += `<div class="text-rose-400 text-xs p-3">Failed to fetch completion. Check engine keys.</div>`;
+      }
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function addProviderKey() {
+      const provider = document.getElementById("provType").value;
+      const api_key = document.getElementById("provKey").value.trim();
+      if(!api_key) return;
+      await fetch("/api/providers/add", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Authorization": `Bearer ${token}`},
+        body: JSON.stringify({provider, api_key})
+      });
+      document.getElementById("provKey").value = "";
+      loadData();
+    }
+
+    async function deleteProvider(id) {
+      await fetch(`/api/providers/${id}`, {method: "DELETE", headers: {"Authorization": `Bearer ${token}`}});
+      loadData();
+    }
+
+    async function createClientKey() {
+      const client_name = document.getElementById("clientName").value.trim();
+      const plan = document.getElementById("clientPlan").value;
+      const daily_limit = parseInt(document.getElementById("clientLimit").value) || 500;
+      const enable_vision = document.getElementById("permVision").checked;
+      const enable_websearch = document.getElementById("permSearch").checked;
+      if(!client_name) return;
+      await fetch("/api/clients/create", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Authorization": `Bearer ${token}`},
+        body: JSON.stringify({client_name, plan, daily_limit, enable_vision, enable_websearch})
+      });
+      document.getElementById("clientName").value = "";
+      loadData();
+    }
+
+    async function deleteClient(id) {
+      await fetch(`/api/clients/${id}`, {method: "DELETE", headers: {"Authorization": `Bearer ${token}`}});
+      loadData();
+    }
+
+    function switchTab(t) {
+      ['overview', 'studio', 'providers', 'clients'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.add("hidden");
+      });
+      document.getElementById(`tab-${t}`).classList.remove("hidden");
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-brand/10', 'text-brand', 'font-semibold');
+        btn.classList.add('text-slate-400', 'font-medium');
+      });
+      event.currentTarget.classList.add('bg-brand/10', 'text-brand', 'font-semibold');
+      event.currentTarget.classList.remove('text-slate-400', 'font-medium');
+    }
+  </script>
+</body>
+</html>
