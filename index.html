@@ -15,7 +15,7 @@
 </head>
 <body class="text-slate-100 min-h-screen font-sans flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
 
-  <!-- ================= মোবাইল লগইন স্ক্রিন ================= -->
+  <!-- মোবাইল লগইন স্ক্রিন -->
   <div id="loginOverlay" class="fixed inset-0 bg-[#06090F]/98 z-50 flex items-center justify-center p-5">
     <div class="glass w-full max-w-sm p-6 rounded-3xl border border-cyan-500/30 text-center shadow-2xl">
       <div class="w-14 h-14 bg-cyan-500/10 text-cyan-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl border border-cyan-500/30">
@@ -24,7 +24,7 @@
       <h2 class="text-xl font-bold text-white mb-1">CODEX-2027</h2>
       <p class="text-[11px] text-slate-400 mb-6 uppercase tracking-widest font-mono">Mobile Control Terminal</p>
       
-      <input type="password" id="masterPass" placeholder="মাস্টার পাসওয়ার্ড লিখুন..." 
+      <input type="password" id="masterPass" placeholder="মাস্টার পাসওয়ার্ড..." 
              class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-2xl text-white placeholder-slate-600 mb-4 focus:outline-none focus:border-cyan-400 font-mono text-center text-sm"
              onkeypress="if(event.key==='Enter') handleLogin()">
 
@@ -35,10 +35,8 @@
     </div>
   </div>
 
-  <!-- ================= মূল মোবাইল অ্যাপ ================= -->
+  <!-- মূল অ্যাপ -->
   <div id="mainDashboard" class="hidden flex-1 flex flex-col h-screen overflow-hidden pb-16">
-    
-    <!-- মোবাইল টপবার -->
     <header class="glass px-4 py-3 border-b border-white/5 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-sm">
@@ -46,7 +44,7 @@
         </div>
         <div>
           <h1 class="text-sm font-bold text-white leading-tight font-mono">CODEX-2027 <span class="text-[10px] bg-cyan-500/20 text-cyan-400 px-1.5 py-0.5 rounded border border-cyan-500/30">1.0</span></h1>
-          <span class="text-[10px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Online</span>
+          <span class="text-[10px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Systems Active</span>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -55,27 +53,23 @@
       </div>
     </header>
 
-    <!-- কনটেন্ট কন্টেইনার -->
     <main class="flex-1 overflow-y-auto p-4 space-y-4">
 
-      <!-- ট্যাব ১: AI চ্যাট স্টুডিও -->
+      <!-- ট্যাব ১: চ্যাট স্টুডিও -->
       <section id="tab-studio" class="flex flex-col h-full">
         <div id="chatBox" class="flex-1 overflow-y-auto space-y-3 p-2 font-mono text-xs">
           <div class="text-slate-500 text-center py-6">
-            স্বাগতম! নিচের বক্সে প্রশ্ন বা কোড লিখে মেসেজ পাঠান...
+            CODEX-2027 ইঞ্জিন প্রস্তুত। হাই লিখে টেস্ট করুন...
           </div>
         </div>
 
-        <!-- প্রিভিউ ছবি -->
         <div id="imagePreviewContainer" class="hidden px-3 py-2 bg-slate-900 rounded-xl mb-2 flex items-center gap-2 border border-cyan-500/30">
           <img id="imagePreview" class="h-10 w-10 object-cover rounded-lg">
           <span class="text-[11px] text-slate-400">ইমেজ যুক্ত হয়েছে</span>
           <button onclick="clearImage()" class="text-xs text-rose-400 ml-auto"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <!-- ইনপুট প্যানেল ও মডেল সিলেক্টর -->
         <div class="glass p-2.5 rounded-2xl border border-white/10 shrink-0 space-y-2 mt-2">
-          <!-- লক করা মডেল সিলেক্টর -->
           <div class="flex items-center justify-between px-1">
             <div class="flex items-center gap-1.5 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-1 rounded-lg text-[10px] font-mono text-cyan-400 font-bold">
               <i class="fa-solid fa-robot"></i> মডেল: CODEX-2027 1.0
@@ -86,13 +80,12 @@
             </label>
           </div>
 
-          <!-- ইনপুট ফিল্ড -->
           <div class="flex items-center gap-1.5">
             <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-cyan-400 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
               <i class="fa-solid fa-image text-sm"></i>
               <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="previewImage(event)">
             </label>
-            <input type="text" id="promptInput" placeholder="প্রম্পট বা কোড লিখুন..." 
+            <input type="text" id="promptInput" placeholder="প্রম্পট লিখুন..." 
                    class="flex-1 bg-black/50 border border-white/10 px-3.5 py-2.5 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-cyan-400"
                    onkeypress="if(event.key==='Enter') sendChat()">
             <button onclick="sendChat()" class="bg-cyan-500 active:scale-95 text-slate-950 w-10 h-10 rounded-xl font-bold flex items-center justify-center shrink-0">
@@ -102,42 +95,42 @@
         </div>
       </section>
 
-      <!-- ট্যাব ২: লিমিট ও ওভারভিউ -->
+      <!-- ট্যাব ২: ওভারভিউ -->
       <section id="tab-overview" class="hidden space-y-3">
         <div class="glass p-4 rounded-2xl border border-white/5">
-          <span class="text-[10px] font-mono text-slate-400 uppercase">দৈনিক মোট মেসেজ ক্ষমতা</span>
+          <span class="text-[10px] font-mono text-slate-400 uppercase">মোট মেসেজ ক্ষমতা</span>
           <h3 id="statTotalReqs" class="text-2xl font-extrabold text-white font-mono mt-1">0</h3>
-          <p class="text-[11px] text-cyan-400 mt-1">সব এআই মিলে সেন্ট্রাল পুল</p>
+          <p class="text-[11px] text-cyan-400 mt-1">সব এআই ইঞ্জিন সেন্ট্রাল পুল</p>
         </div>
 
         <div class="glass p-4 rounded-2xl border border-white/5">
-          <span class="text-[10px] font-mono text-slate-400 uppercase">মোট শব্দ সীমা</span>
+          <span class="text-[10px] font-mono text-slate-400 uppercase">দৈনিক শব্দ সীমা</span>
           <h3 id="statTotalWords" class="text-xl font-bold text-white font-mono mt-1">0 শব্দ</h3>
-          <p class="text-[11px] text-emerald-400 mt-1">প্রতিদিন রাত ১২টায় অটো রিনিউ</p>
+          <p class="text-[11px] text-emerald-400 mt-1">২৪ ঘণ্টায় অটো রিনিউ</p>
         </div>
 
         <div class="grid grid-cols-2 gap-2" id="providerCounters"></div>
       </section>
 
-      <!-- ট্যাব ৩: AI Engine Keys -->
+      <!-- ট্যাব ৩: AI Engine Keys (OpenRouter সহ সব যুক্ত) -->
       <section id="tab-providers" class="hidden space-y-4">
         <div class="glass p-4 rounded-2xl border border-white/10 space-y-3">
           <h3 class="text-xs font-bold text-white uppercase font-mono"><i class="fa-solid fa-plus text-cyan-400 mr-1.5"></i>নতুন AI Engine যুক্ত করুন</h3>
           
           <select id="provType" onchange="autoFillModel()" class="w-full bg-black/60 border border-white/10 p-3 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 font-mono">
-            <option value="gemini">Google Gemini (Flash 2.0)</option>
+            <option value="openrouter">OpenRouter (সব ফ্রি মডেল)</option>
+            <option value="gemini">Google Gemini (Flash 3.8)</option>
+            <option value="groq">Groq Cloud (ফ্রি DeepSeek)</option>
             <option value="openai">ChatGPT / OpenAI (GPT-4o)</option>
-            <option value="groq">Groq Cloud (Free DeepSeek-R1)</option>
             <option value="deepseek">DeepSeek Official</option>
           </select>
 
           <input type="text" id="provKey" placeholder="API Key পেস্ট করুন..." 
                  class="w-full bg-black/60 border border-white/10 p-3 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400 font-mono">
 
-          <!-- ১০০% ফিক্সড ডিফল্ট মডেল -->
           <div class="flex items-center gap-2 bg-black/40 p-2.5 rounded-xl border border-white/5 text-xs">
-            <span class="text-slate-400 text-[11px] font-mono">সক্রিয় মডেল:</span>
-            <input type="text" id="provCustomModel" value="gemini-2.0-flash" readonly 
+            <span class="text-slate-400 text-[11px] font-mono">টার্গেট মডেল:</span>
+            <input type="text" id="provCustomModel" value="meta-llama/llama-3.3-70b-instruct:free" 
                    class="bg-transparent text-cyan-400 font-mono text-xs w-full focus:outline-none font-bold">
           </div>
 
@@ -157,7 +150,7 @@
         <div class="glass p-4 rounded-2xl border border-white/10 space-y-3">
           <h3 class="text-xs font-bold text-white uppercase font-mono"><i class="fa-solid fa-gem text-purple-400 mr-1.5"></i>কাস্টমার Key জেনারেট করুন</h3>
           
-          <input type="text" id="clientName" placeholder="কাস্টমারের নাম (যেমন: Rahim_VIP)" 
+          <input type="text" id="clientName" placeholder="কাস্টমারের নাম" 
                  class="w-full bg-black/60 border border-white/10 p-3 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400 font-mono">
 
           <div class="grid grid-cols-2 gap-2">
@@ -183,7 +176,7 @@
 
     </main>
 
-    <!-- মোবাইল বটম নেভিগেশন বার -->
+    <!-- বটম নেভবার -->
     <nav class="glass fixed bottom-0 left-0 right-0 h-16 border-t border-white/5 flex items-center justify-around px-2 z-40 bg-[#080C14]/95">
       <button onclick="switchTab('studio')" class="nav-btn flex flex-col items-center justify-center w-14 h-full text-cyan-400">
         <i class="fa-solid fa-comments text-base mb-1"></i>
@@ -213,13 +206,14 @@
 
     if(token) showDashboard();
 
-    // প্রোভাইডার পরিবর্তন হলে স্বয়ংক্রিয় মডেল লোড
+    // প্রোভাইডার সিলেক্ট করলে স্বয়ংক্রিয় মডেল সেট
     function autoFillModel() {
       const type = document.getElementById("provType").value;
       const modelInput = document.getElementById("provCustomModel");
-      if(type === "gemini") modelInput.value = "gemini-2.0-flash";
-      else if(type === "openai") modelInput.value = "gpt-4o";
+      if(type === "openrouter") modelInput.value = "meta-llama/llama-3.3-70b-instruct:free";
+      else if(type === "gemini") modelInput.value = "gemini-3.8-flash";
       else if(type === "groq") modelInput.value = "deepseek-r1-distill-llama-70b";
+      else if(type === "openai") modelInput.value = "gpt-4o";
       else if(type === "deepseek") modelInput.value = "deepseek-chat";
     }
 
@@ -276,7 +270,6 @@
         document.getElementById("statTotalReqs").innerText = d.total_requests.toLocaleString() + " টি";
         document.getElementById("statTotalWords").innerText = d.total_words_capacity;
 
-        // প্রোভাইডার কাউন্টার
         document.getElementById("providerCounters").innerHTML = Object.keys(d.counts).map(name => `
           <div class="glass p-3 rounded-xl text-center">
             <span class="text-[9px] font-mono uppercase text-slate-400 block">${name}</span>
@@ -284,18 +277,17 @@
           </div>
         `).join("");
 
-        // প্রোভাইডার কি মোবাইল কার্ডস
         document.getElementById("providerKeyCards").innerHTML = d.provider_keys.length ? d.provider_keys.map(k => `
           <div class="glass p-3 rounded-xl flex items-center justify-between border border-white/5">
             <div>
               <span class="text-xs font-bold uppercase text-cyan-400 font-mono">${k.provider}</span>
               <p class="text-[10px] text-slate-400 font-mono">${k.api_key.substring(0, 8)}...${k.api_key.slice(-4)}</p>
+              <p class="text-[9px] text-slate-500 font-mono">${k.custom_model}</p>
             </div>
             <button onclick="deleteProvider(${k.id})" class="text-rose-400 p-2"><i class="fa-solid fa-trash-can text-sm"></i></button>
           </div>
         `).join("") : `<div class="text-xs text-slate-500 text-center py-4">কোনো Key যুক্ত নেই</div>`;
 
-        // ক্লায়েন্ট কি মোবাইল কার্ডস
         document.getElementById("clientKeyCards").innerHTML = d.client_keys.length ? d.client_keys.map(c => `
           <div class="glass p-3 rounded-xl space-y-1.5 border border-white/5">
             <div class="flex items-center justify-between">
@@ -310,7 +302,7 @@
               <button onclick="deleteClient(${c.id})" class="text-rose-400"><i class="fa-solid fa-trash-can"></i></button>
             </div>
           </div>
-        `).join("") : `<div class="text-xs text-slate-500 text-center py-4">কোনো ক্লায়েন্ট তৈরি করা হয়নি</div>`;
+        `).join("") : `<div class="text-xs text-slate-500 text-center py-4">কোনো ক্লায়েন্ট নেই</div>`;
 
       } catch(e) {}
     }
@@ -353,7 +345,7 @@
       chatBox.scrollTop = chatBox.scrollHeight;
 
       const loaderId = "loader-" + Date.now();
-      chatBox.innerHTML += `<div id="${loaderId}" class="text-[11px] text-slate-400 p-2 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span> CODEX ভাবছে...</div>`;
+      chatBox.innerHTML += `<div id="${loaderId}" class="text-[11px] text-slate-400 p-2 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span> CODEX তৈরি করছে...</div>`;
       chatBox.scrollTop = chatBox.scrollHeight;
 
       try {
